@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roland T-8 — Pattern Memo</title>
+<style>
+  :root{
+    --bg:#0a0b0d; --unit-a:#2a2d35; --unit-b:#191b20; --panel:#121317;
+    --ink:#e9ebef; --dim:#9298a4; --line:#33363f;
+    --led:#ff3b30; --led-glow:rgba(255,59,48,.55); --led-dim:#4d1410;
+    --accent:#ffd23f; --accent-glow:rgba(255,210,63,.5);
+    --cell-off:#1d2026; --cell-edge:#000;
+    --bass:#7aa2ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(120% 80% at 50% -20%, #1b1d23 0%, var(--bg) 70%);
+    color:var(--ink); min-height:100vh; padding:18px 12px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .unit{
+    max-width:1120px; margin:0 auto; background:linear-gradient(180deg,var(--unit-a),var(--unit-b));
+    border:1px solid #000; border-radius:20px; padding:16px 16px 22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .screw{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#5a5e68,#16181c);
+    box-shadow:inset 0 0 2px #000; position:absolute}
+  /* ---------- top bar ---------- */
+  .top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    padding:6px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:16px;position:relative}
+  .brand{display:flex;flex-direction:column;line-height:1}
+  .brand .r{font-weight:800;letter-spacing:.5px;font-size:15px;color:#fff}
+  .brand .r b{color:var(--led)}
+  .brand .m{font-size:26px;font-weight:800;letter-spacing:2px;margin-top:3px}
+  .brand .sub{font-size:10px;letter-spacing:3px;color:var(--dim);margin-top:4px}
+  .display{
+    background:linear-gradient(#1a0606,#0c0303);border:1px solid #000;border-radius:8px;
+    padding:8px 16px;min-width:230px;box-shadow:inset 0 2px 10px rgba(0,0,0,.8);
+    display:flex;gap:18px;align-items:center}
+  .seg{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--led);
+    text-shadow:0 0 8px var(--led-glow);letter-spacing:2px}
+  .seg .lab{display:block;font-size:9px;letter-spacing:2px;color:#e07083;text-shadow:none;margin-bottom:3px}
+  .seg .big{font-size:24px;font-weight:700}
+  .transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  button.btn,select,input[type=number]{
+    background:linear-gradient(#2f333c,#22252c);color:var(--ink);border:1px solid #14151a;
+    border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.5)}
+  button.btn:hover{filter:brightness(1.12)}
+  button.btn:active{transform:translateY(1px)}
+  button.play{background:linear-gradient(#2c8a4a,#1f6e39);min-width:74px}
+  button.play.on{background:linear-gradient(#d23,#a31a1a)}
+  .mode-seg{display:inline-flex;border:1px solid #14151a;border-radius:8px;overflow:hidden}
+  .mode-seg button{border:0;border-radius:0;background:#22252c;padding:8px 12px;color:var(--ink);font-weight:600;cursor:pointer}
+  .mode-seg button.active{background:linear-gradient(#3a7bd5,#2c5fb0);color:#fff}
+  .modehint{font-size:10px;letter-spacing:.5px;color:var(--accent);align-self:center;min-width:1px}
+  label.fld{display:inline-flex;flex-direction:column;font-size:9px;letter-spacing:1px;color:var(--dim);gap:3px}
+  input[type=number]{width:64px;padding:6px 8px;text-align:center}
+  /* ---------- grid ---------- */
+  .gridwrap{overflow-x:auto;padding-bottom:6px}
+  .grid{display:flex;flex-direction:column;gap:6px;min-width:680px}
+  .lane{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px}
+  .lane-label{display:flex;flex-direction:column;justify-content:center;height:100%;
+    padding:6px 8px;border-radius:8px;background:#15171c;border-left:4px solid var(--c,#666);user-select:none}
+  .lane-label .id{font-weight:800;font-size:13px;letter-spacing:1px;color:var(--c)}
+  .lane-label .nm{font-size:9px;letter-spacing:1px;color:var(--dim);margin-top:1px}
+  .lane-label .ls{font-size:8px;color:var(--dim);margin-top:3px}
+  .cells{display:flex;gap:5px}
+  .group{display:flex;gap:5px;padding:0 4px;border-radius:8px;flex:1}
+  .group:nth-child(odd){background:rgba(255,255,255,.025)}
+  .cell{
+    position:relative;width:100%;min-width:34px;height:48px;border-radius:8px;cursor:pointer;
+    background:linear-gradient(#262931,var(--cell-off));border:1px solid var(--cell-edge);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 3px rgba(0,0,0,.45);
+    overflow:hidden; padding:0}
+  .group .cell{flex:1}
+  .cell .num{position:absolute;left:4px;top:3px;font-size:8px;color:#868c98;font-weight:700}
+  .cell.beat .num{color:#b6bcc8}
+  .cell .vel{position:absolute;right:4px;top:3px;font-size:8px;color:#eef0f4;font-weight:700;opacity:0}
+  .cell.on .vel{opacity:.95}
+  .cell .bar{position:absolute;left:4px;right:4px;bottom:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+  .cell .bar i{display:block;height:100%;width:0;background:rgba(255,255,255,.92);border-radius:2px}
+  .cell.on .bar{background:rgba(0,0,0,.35)}
+  .cell .sub{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-size:8px;font-weight:800;color:#fff;opacity:0;text-shadow:0 0 3px #000}
+  .cell.has-sub .sub{opacity:.95}
+  .cell .note{position:absolute;left:0;right:0;top:50%;transform:translateY(-60%);text-align:center;font-size:11px;font-weight:800;color:#eaf0ff;opacity:0}
+  .cell.on .note{opacity:1}
+  .cell.on{border-color:#000}
+  /* accent column band (full height, visible on lit + unlit cells) */
+  .cell.acc::before{content:"";position:absolute;inset:0;background:rgba(255,210,63,.16);pointer-events:none}
+  .cell.acc{border-top:2px solid var(--accent)}
+  /* bass accent frame */
+  .cell.bassacc{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:0 0 8px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.07)}
+  /* selection + playhead use OUTLINE so inline box-shadow on lit cells can't hide them */
+  .cell.sel{outline:2px solid #fff;outline-offset:-2px;z-index:3}
+  .cell.playing{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;z-index:2}
+  .cell.beyond{opacity:.30;filter:grayscale(.5)}
+  .cell:focus-visible{outline:2px solid #fff;outline-offset:-2px;z-index:4}
+  button.btn:focus-visible,.mode-seg button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8fb4ff;outline-offset:2px}
+  /* accent edit lane */
+  .lane.acclane .cell{height:26px}
+  .lane.acclane .cell.on{background:linear-gradient(#ffe27a,#e7b21f)}
+  .lane.acclane .cell .num{color:#3a2e00}
+  /* ---------- inspector ---------- */
+  .insp{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .insp h3{margin:0 0 12px;font-size:12px;letter-spacing:2px;color:var(--dim);font-weight:700;display:flex;gap:10px;align-items:center}
+  .insp h3 .tag{background:#222630;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink)}
+  .insp .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+  .ctl{display:flex;flex-direction:column;gap:6px;min-width:120px}
+  .ctl label{font-size:9px;letter-spacing:1px;color:var(--dim)}
+  .ctl input[type=range]{width:150px;accent-color:var(--led)}
+  .ctl .val{font-size:11px;color:var(--ink);font-weight:700}
+  .toggle{display:inline-flex;gap:8px;align-items:center;font-size:12px;cursor:pointer}
+  .toggle input{width:16px;height:16px;accent-color:var(--led)}
+  .insp .hint{color:var(--dim);font-size:11px}
+  /* ---------- footer ---------- */
+  .legend{margin-top:16px;display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--dim);align-items:center}
+  .legend b{color:var(--ink)}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1c22;border:1px solid var(--line);
+    color:var(--ink);padding:10px 18px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  @media(max-width:680px){
+    .lane{grid-template-columns:64px 1fr}
+    .lane-label .nm{display:none}
+    .cell{height:46px;min-width:36px}
+  }
+</style>
+</head>
+<body>
+<div class="unit">
+  <div class="top">
+    <span class="screw" style="left:10px;top:10px"></span>
+    <span class="screw" style="right:10px;top:10px"></span>
+    <div class="brand">
+      <span class="r"><b>Roland</b> AIRA Compact</span>
+      <span class="m">T-8</span>
+      <span class="sub">BEAT MACHINE · PATTERN MEMO</span>
+    </div>
+    <div class="display">
+      <div class="seg"><span class="lab">PATTERN</span><span class="big" id="dPattern">B1-01</span></div>
+      <div class="seg"><span class="lab">TEMPO</span><span class="big" id="dBpm">120</span></div>
+    </div>
+    <div class="transport">
+      <button class="btn play" id="btnPlay" aria-label="再生 / 停止">▶ PLAY</button>
+      <label class="fld">BPM<input type="number" id="bpm" min="40" max="300" value="120"></label>
+      <label class="fld">SWING<input type="number" id="swing" min="0" max="75" value="0"></label>
+      <div class="mode-seg" title="Scale=打ち込み / Last=小節長を設定">
+        <button id="mScale" class="active">SCALE</button>
+        <button id="mLast">LAST</button>
+      </div>
+      <span class="modehint" id="modeHint"></span>
+    </div>
+  </div>
+
+  <div class="gridwrap">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="insp" id="insp">
+    <h3>STEP EDIT <span class="tag" id="inspTag">—</span></h3>
+    <div class="row" id="inspBody">
+      <span class="hint">セルをクリックすると、ここで強弱・確率・サブステップなどを編集できます。</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--accent)"></span><b>アクセント</b> 縦帯＝共通ACCENT列／黄枠＝ベース個別</span>
+    <span><b>濃淡＋バー＋数値</b>＝ベロシティ（強弱）</span>
+    <span><b>×2/×3/×4/F</b>＝サブステップ（ラチェット/フラム）</span>
+    <span style="margin-left:auto">
+      <button class="btn" id="btnExport">⬇ Export</button>
+      <button class="btn" id="btnImport">⬆ Import</button>
+      <button class="btn" id="btnDemo">Acid House デモ</button>
+      <button class="btn" id="btnClear">Clear</button>
+    </span>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Roland T-8 Pattern Memo — single-file app
+   実機ドラム: BD / SD / CP(clap) / LT(low tom) / CH / OH + BASS(303系)
+   ============================================================ */
+const SCHEMA_VERSION = 2;
+const STEPS = 16;
+const STORE_KEY = "rolandT8.pattern.v2";
+
+const PARTS = [
+  { id:"BD", name:"BASS DRUM", color:"#ff5a47" },
+  { id:"SD", name:"SNARE",     color:"#ff9f1c" },
+  { id:"CP", name:"HAND CLAP", color:"#ff79c6" },
+  { id:"LT", name:"LOW TOM",   color:"#b083ff" },
+  { id:"CH", name:"CLSD HAT",  color:"#3fd98a" },
+  { id:"OH", name:"OPEN HAT",  color:"#36c9ff" },
+];
+const BASS_COLOR = "#7aa2ff";
+const SUBS = ["OFF","1_2","1_3","1_4","FLAM"];
+const SUB_LABEL = { OFF:"", "1_2":"×2", "1_3":"×3", "1_4":"×4", FLAM:"F" };
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const VALID_SUB = new Set(SUBS);
+
+/* ---------- validators / factories ---------- */
+function intIn(v,min,max,def){ const n=Math.round(Number(v)); return Number.isFinite(n)?Math.max(min,Math.min(max,n)):def; }
+function clampVel(v){ const n=Math.round(Number(v)); return (Number.isFinite(n) && n>=1) ? Math.min(127,n) : 100; }
+function clampProb(p){ const n=Math.round(Number(p)); return Number.isFinite(n)?Math.max(0,Math.min(100,n)):100; }
+function validSub(s){ return VALID_SUB.has(s)?s:"OFF"; }
+function validNote(n){ return (typeof n==="string" && /^[A-G]#?\d$/.test(n))?n:"C2"; }
+
+function mkStep(on=false, velocity=100, opt={}){
+  return {
+    on: !!on,
+    velocity: clampVel(opt.velocity!==undefined ? opt.velocity : velocity),
+    probability: clampProb(opt.probability),
+    sub: validSub(opt.sub),
+    slide: !!opt.slide,
+  };
+}
+function mkBass(on=false, note="C2", velocity=100, opt={}){
+  return {
+    on: !!on,
+    note: validNote(opt.note!==undefined ? opt.note : note),
+    velocity: clampVel(opt.velocity!==undefined ? opt.velocity : velocity),
+    probability: clampProb(opt.probability),
+    sub: validSub(opt.sub),
+    slide: !!opt.slide,
+    accent: !!opt.accent,
+  };
+}
+
+/* ---------- demo: Acid House ---------- */
+function demoState(){
+  const t = {};
+  PARTS.forEach(p => t[p.id] = Array.from({length:STEPS}, () => mkStep(false)));
+  // BD: 4-on-the-floor (+ ghost flam)
+  [0,4,8,12].forEach(i => t.BD[i] = mkStep(true, 122));
+  t.BD[10] = mkStep(true, 70, {sub:"FLAM"});
+  // SD: backbeat (+ ghost)
+  [4,12].forEach(i => t.SD[i] = mkStep(true, 112));
+  t.SD[14] = mkStep(true, 64);
+  // CP (hand clap): reinforce the backbeat (classic house)
+  [4,12].forEach(i => t.CP[i] = mkStep(true, 104));
+  // CH: 16th hats with velocity groove
+  for(let i=0;i<STEPS;i++){ const v = (i%4===0)?105:(i%2===0?86:60); t.CH[i] = mkStep(true, v); }
+  t.CH[7].sub = "1_2"; t.CH[15].sub = "1_3";
+  // OH: the "and"
+  [2,6,10,14].forEach(i => t.OH[i] = mkStep(true, 92));
+  // LT (tom) fill
+  t.LT[7] = mkStep(true, 80); t.LT[11] = mkStep(true, 80);
+  // common accent lane
+  const accent = Array.from({length:STEPS}, (_,i)=> [0,4,8,12].includes(i));
+  // acid bass line
+  const B = Array.from({length:STEPS}, ()=> mkBass(false));
+  const line = [
+    [0,"C2",120,{accent:true}], [1,"C2",90,{}], [2,"C3",95,{slide:true}], [3,"C2",80,{}],
+    [4,"D#2",100,{}], [5,"C2",118,{accent:true}], [6,"C2",85,{}], [7,"G2",95,{slide:true}],
+    [8,"C2",118,{accent:true}], [9,"G2",95,{}], [10,"C3",100,{slide:true}], [11,"A#2",90,{}],
+    [12,"C2",110,{}], [13,"G2",118,{accent:true}], [14,"C2",85,{}], [15,"C3",95,{slide:true}],
+  ];
+  line.forEach(([i,n,v,o]) => B[i] = mkBass(true, n, v, o));
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    pattern: "B1-01", bpm: 124, swing: 12, mode: "scale",
+    lastStep: { rhythm: 16, bass: 16 },
+    tracks: t, accent, bass: B,
+  };
+}
+
+/* ---------- migration / normalization ---------- */
+function migrate(raw){
+  if(!raw || typeof raw !== "object") return demoState();
+  let s = raw;
+  // v1 (or unversioned): tracks were arrays of booleans
+  if(!s.schemaVersion || s.schemaVersion < 2){
+    const t = {};
+    PARTS.forEach(p=>{
+      const old = (s.tracks && s.tracks[p.id]) || [];
+      t[p.id] = Array.from({length:STEPS}, (_,i)=>{
+        const v = old[i];
+        if(v && typeof v === "object") return mkStep(!!v.on, 100, v);
+        return mkStep(!!v, 100);
+      });
+    });
+    s = {
+      schemaVersion: 2,
+      pattern: s.pattern || "B1-01",
+      bpm: s.bpm, swing: s.swing, mode: "scale",
+      lastStep: { rhythm: (s.lastStep && s.lastStep.rhythm) || 16, bass: (s.lastStep && s.lastStep.bass) || 16 },
+      tracks: t,
+      accent: Array.isArray(s.accent) ? s.accent.map(Boolean) : [],
+      bass: Array.isArray(s.bass) ? s.bass : [],
+    };
+  }
+  // normalize: guarantee every lane is exactly STEPS long with valid sanitized objects
+  PARTS.forEach(p=>{
+    const src = Array.isArray(s.tracks[p.id]) ? s.tracks[p.id] : [];
+    s.tracks[p.id] = Array.from({length:STEPS}, (_,i)=>{
+      const v = src[i];
+      return (v && typeof v==="object") ? mkStep(!!v.on, 100, v) : mkStep(false);
+    });
+  });
+  { const src = Array.isArray(s.accent) ? s.accent : [];
+    s.accent = Array.from({length:STEPS}, (_,i)=> !!src[i]); }
+  { const src = Array.isArray(s.bass) ? s.bass : [];
+    s.bass = Array.from({length:STEPS}, (_,i)=>{
+      const v = src[i];
+      return (v && typeof v==="object") ? mkBass(!!v.on, "C2", 100, v) : mkBass(false);
+    }); }
+  if(!s.lastStep || typeof s.lastStep!=="object") s.lastStep = {rhythm:16,bass:16};
+  s.lastStep.rhythm = intIn(s.lastStep.rhythm, 1, STEPS, 16);
+  s.lastStep.bass   = intIn(s.lastStep.bass,   1, STEPS, 16);
+  s.bpm  = intIn(s.bpm,  40, 300, 120);
+  s.swing= intIn(s.swing, 0,  75,   0);
+  s.mode = (s.mode === "last") ? "last" : "scale";
+  if(typeof s.pattern !== "string") s.pattern = "B1-01";
+  s.schemaVersion = SCHEMA_VERSION;
+  return s;
+}
+
+/* ---------- load / save ---------- */
+function load(){
+  try{ const raw = localStorage.getItem(STORE_KEY); if(raw) return migrate(JSON.parse(raw)); }
+  catch(e){ console.warn("load failed", e); }
+  return demoState();
+}
+let saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }, 200);
+}
+
+let state = load();
+let sel = null; // {lane, step}
+
+/* ============================================================
+   Color helpers (no color-mix dependency)
+   ============================================================ */
+function hexRgb(h){ h=h.replace("#",""); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function mix(hex, t, target){ const a=hexRgb(hex), b=hexRgb(target); t=Math.max(0,Math.min(1,t));
+  return `rgb(${Math.round(b[0]+(a[0]-b[0])*t)},${Math.round(b[1]+(a[1]-b[1])*t)},${Math.round(b[2]+(a[2]-b[2])*t)})`; }
+function rgbaHex(hex,al){ const c=hexRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${al})`; }
+function noteToFreq(note){
+  const m = /^([A-G]#?)(-?\d)$/.exec(note);
+  if(!m) return 65.41;
+  const idx = NOTE_NAMES.indexOf(m[1]);
+  const midi = idx + (parseInt(m[2],10)+1)*12;
+  return 440 * Math.pow(2,(midi-69)/12);
+}
+function velToAlpha(v){ return 0.30 + 0.70*(Math.max(1,Math.min(127,v))/127); }
+
+/* ============================================================
+   Rendering — one decorate fn per lane kind (used for full + light repaint)
+   ============================================================ */
+const grid = document.getElementById("grid");
+
+function decorateDrumCell(c, p, i){
+  const st = state.tracks[p.id][i];
+  c.className = "cell";
+  if((i%4)===0) c.classList.add("beat");
+  if(st.on) c.classList.add("on");
+  if(state.accent[i]) c.classList.add("acc");
+  if(st.sub && st.sub!=="OFF") c.classList.add("has-sub");
+  if(i >= state.lastStep.rhythm) c.classList.add("beyond");
+  if(sel && sel.lane===p.id && sel.step===i) c.classList.add("sel");
+  c.style.background = ""; c.style.boxShadow = "";
+  if(st.on){
+    const a = velToAlpha(st.velocity);
+    c.style.background = `linear-gradient(${mix(p.color,a,"#15171c")}, ${mix(p.color,a*0.55,"#000000")})`;
+    c.style.boxShadow = `0 0 ${Math.round(4+10*(st.velocity/127))}px ${rgbaHex(p.color,0.5)}, inset 0 1px 0 rgba(255,255,255,.15)`;
+  }
+  c.innerHTML = `<span class="num">${i+1}</span><span class="vel">${st.velocity}</span>`
+    + `<span class="sub">${SUB_LABEL[st.sub]||""}</span>`
+    + `<span class="bar"><i style="width:${Math.round(st.velocity/127*100)}%"></i></span>`;
+  c.dataset.lane = p.id; c.dataset.step = i;
+  c.setAttribute("aria-pressed", String(!!st.on));
+  c.setAttribute("aria-label", `${p.name} ステップ${i+1} ${st.on?("オン ベロシティ"+st.velocity):"オフ"}${state.accent[i]?" アクセント":""}`);
+}
+function decorateAccentCell(c, i){
+  c.className = "cell";
+  if((i%4)===0) c.classList.add("beat");
+  if(state.accent[i]) c.classList.add("on");
+  if(i >= state.lastStep.rhythm) c.classList.add("beyond");
+  if(sel && sel.lane==="ACCENT" && sel.step===i) c.classList.add("sel");
+  c.style.background = ""; c.style.boxShadow = "";
+  c.innerHTML = `<span class="num">${i+1}</span>`;
+  c.dataset.lane = "ACCENT"; c.dataset.step = i;
+  c.setAttribute("aria-pressed", String(!!state.accent[i]));
+  c.setAttribute("aria-label", `アクセント ステップ${i+1} ${state.accent[i]?"オン":"オフ"}`);
+}
+function decorateBassCell(c, i){
+  const st = state.bass[i];
+  c.className = "cell";
+  if((i%4)===0) c.classList.add("beat");
+  if(st.on) c.classList.add("on");
+  if(st.accent) c.classList.add("bassacc");
+  if(st.sub && st.sub!=="OFF") c.classList.add("has-sub");
+  if(st.slide) c.classList.add("slide");
+  if(i >= state.lastStep.bass) c.classList.add("beyond");
+  if(sel && sel.lane==="BASS" && sel.step===i) c.classList.add("sel");
+  c.style.background = ""; c.style.boxShadow = "";
+  if(st.on){
+    const a = velToAlpha(st.velocity);
+    c.style.background = `linear-gradient(${mix(BASS_COLOR,a,"#15171c")}, ${mix(BASS_COLOR,a*0.55,"#000000")})`;
+  }
+  c.innerHTML = `<span class="num">${i+1}</span><span class="vel">${st.velocity}</span>`
+    + `<span class="note">${st.on?st.note:""}${st.slide?"~":""}</span>`
+    + `<span class="sub">${SUB_LABEL[st.sub]||""}</span>`
+    + `<span class="bar"><i style="width:${Math.round(st.velocity/127*100)}%"></i></span>`;
+  c.dataset.lane = "BASS"; c.dataset.step = i;
+  c.setAttribute("aria-pressed", String(!!st.on));
+  c.setAttribute("aria-label", `ベース ステップ${i+1} ${st.on?(st.note+" ベロシティ"+st.velocity+(st.slide?" スライド":"")+(st.accent?" アクセント":"")):"オフ"}`);
+}
+
+function laneCells(decorate){
+  const cells = document.createElement("div"); cells.className = "cells flex";
+  for(let g=0; g<4; g++){
+    const grp = document.createElement("div"); grp.className = "group";
+    for(let k=0;k<4;k++){ const i=g*4+k; const c=document.createElement("button"); c.type="button"; decorate(c,i); grp.appendChild(c); }
+    cells.appendChild(grp);
+  }
+  return cells;
+}
+function makeLane(cls, colorVar, idHtml, nmHtml, lsHtml, ariaLabel, decorate){
+  const lane = document.createElement("div");
+  lane.className = "lane" + (cls?(" "+cls):"");
+  lane.style.setProperty("--c", colorVar);
+  lane.setAttribute("role","group"); lane.setAttribute("aria-label", ariaLabel);
+  const label = document.createElement("div"); label.className = "lane-label";
+  label.innerHTML = idHtml + nmHtml + lsHtml;
+  lane.appendChild(label);
+  lane.appendChild(laneCells(decorate));
+  return lane;
+}
+function renderGrid(){
+  grid.innerHTML = "";
+  PARTS.forEach(p=>{
+    grid.appendChild(makeLane("", p.color,
+      `<span class="id">${p.id}</span>`, `<span class="nm">${p.name}</span>`,
+      `<span class="ls">LEN ${state.lastStep.rhythm}</span>`, p.name,
+      (c,i)=>decorateDrumCell(c,p,i)));
+  });
+  grid.appendChild(makeLane("acclane", "var(--accent)",
+    `<span class="id" style="color:var(--accent)">ACC</span>`, `<span class="nm">ACCENT</span>`,
+    ``, "アクセント", decorateAccentCell));
+  grid.appendChild(makeLane("", BASS_COLOR,
+    `<span class="id" style="color:${BASS_COLOR}">BASS</span>`, `<span class="nm">ACID</span>`,
+    `<span class="ls">LEN ${state.lastStep.bass}</span>`, "ベース", decorateBassCell));
+}
+function repaintCell(lane, step){
+  const c = grid.querySelector(`.cell[data-lane="${lane}"][data-step="${step}"]`);
+  if(!c) return;
+  if(lane==="ACCENT") decorateAccentCell(c, step);
+  else if(lane==="BASS") decorateBassCell(c, step);
+  else { const p = PARTS.find(x=>x.id===lane); if(p) decorateDrumCell(c, p, step); }
+}
+
+/* ---------- inspector ---------- */
+function getStep(s){
+  if(!s) return null;
+  if(s.lane==="BASS") return state.bass[s.step];
+  if(s.lane==="ACCENT") return null;
+  return state.tracks[s.lane][s.step];
+}
+function rangeCtl(label, val, min, max, oninput){
+  const ctl = document.createElement("div"); ctl.className="ctl";
+  ctl.innerHTML = `<label>${label} <span class="val">${val}</span></label>`;
+  const r = document.createElement("input"); r.type="range"; r.min=min; r.max=max; r.value=val;
+  r.addEventListener("input", ()=>{ ctl.querySelector(".val").textContent=r.value; oninput(parseInt(r.value,10)); });
+  ctl.appendChild(r); return ctl;
+}
+function selectCtl(label, options, val, onchange){
+  const ctl=document.createElement("div"); ctl.className="ctl";
+  ctl.innerHTML=`<label>${label}</label>`;
+  const s=document.createElement("select");
+  options.forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; if(v===val)o.selected=true; s.appendChild(o); });
+  s.addEventListener("change",()=>onchange(s.value));
+  ctl.appendChild(s); return ctl;
+}
+function toggleCtl(label, val, onchange){
+  const l=document.createElement("label"); l.className="toggle";
+  const c=document.createElement("input"); c.type="checkbox"; c.checked=val;
+  c.addEventListener("change",()=>onchange(c.checked));
+  l.appendChild(c); l.appendChild(document.createTextNode(label)); return l;
+}
+function renderInspector(){
+  const tag = document.getElementById("inspTag");
+  const body = document.getElementById("inspBody");
+  body.innerHTML = "";
+  if(!sel){ tag.textContent="—"; body.innerHTML='<span class="hint">セルをクリックすると、ここで強弱・確率・サブステップなどを編集できます。</span>'; return; }
+  if(sel.lane==="ACCENT"){
+    tag.textContent = `ACCENT · STEP ${sel.step+1}`;
+    body.appendChild(toggleCtl("この列をアクセント", state.accent[sel.step], v=>{ state.accent[sel.step]=v; commit(); renderInspector(); }));
+    const h=document.createElement("span"); h.className="hint"; h.textContent="共通アクセント列：全ドラムのこの位置が強調されます。";
+    body.appendChild(h); return;
+  }
+  const st = getStep(sel);
+  const isBass = sel.lane==="BASS";
+  tag.textContent = `${sel.lane} · STEP ${sel.step+1}`;
+  body.appendChild(toggleCtl("ON", st.on, v=>{ st.on=v; commit(); renderInspector(); }));
+  body.appendChild(rangeCtl("VELOCITY", st.velocity, 1, 127, v=>{ st.velocity=v; st.on=true; commit(false); }));
+  body.appendChild(rangeCtl("PROBABILITY %", st.probability, 0, 100, v=>{ st.probability=v; commit(false); }));
+  body.appendChild(selectCtl("SUB STEP", [["OFF","OFF"],["1_2","ラチェット ×2"],["1_3","×3"],["1_4","×4"],["FLAM","フラム"]], st.sub, v=>{ st.sub=v; commit(); renderInspector(); }));
+  if(isBass){
+    const notes=[]; for(let o=1;o<=4;o++) for(const n of NOTE_NAMES) notes.push([n+o, n+o]);
+    body.appendChild(selectCtl("NOTE", notes, st.note, v=>{ st.note=v; st.on=true; commit(); renderInspector(); }));
+    body.appendChild(toggleCtl("SLIDE", st.slide, v=>{ st.slide=v; commit(); renderInspector(); }));
+    body.appendChild(toggleCtl("ACCENT", st.accent, v=>{ st.accent=v; commit(); renderInspector(); }));
+  }
+}
+
+/* ---------- commit (state changed) ---------- */
+function commit(rebuild=true){
+  if(rebuild) renderGrid();
+  else if(sel) repaintCell(sel.lane, sel.step);   // light path: update only the edited cell
+  document.getElementById("dPattern").textContent = state.pattern;
+  document.getElementById("dBpm").textContent = state.bpm;
+  save();
+}
+
+/* ============================================================
+   Interaction
+   ============================================================ */
+grid.addEventListener("click", (e)=>{
+  const cell = e.target.closest(".cell"); if(!cell) return;
+  const lane = cell.dataset.lane, step = parseInt(cell.dataset.step,10);
+  if(state.mode==="last"){
+    if(lane==="BASS") state.lastStep.bass = step+1;
+    else state.lastStep.rhythm = step+1;   // shared across all drum lanes + ACCENT (T-8 spec)
+    commit(); toast(`LAST STEP = ${step+1}`); return;
+  }
+  if(lane==="ACCENT"){ state.accent[step] = !state.accent[step]; sel={lane,step}; commit(); renderInspector(); return; }
+  const st = (lane==="BASS") ? state.bass[step] : state.tracks[lane][step];
+  st.on = !st.on;
+  sel = {lane, step};
+  commit(); renderInspector();
+});
+grid.addEventListener("dblclick",(e)=>{
+  const cell=e.target.closest(".cell"); if(!cell) return;
+  const lane=cell.dataset.lane, step=parseInt(cell.dataset.step,10);
+  if(lane==="ACCENT") return;
+  const st=(lane==="BASS")?state.bass[step]:state.tracks[lane][step];
+  const idx=(SUBS.indexOf(st.sub)+1)%SUBS.length; st.sub=SUBS[idx]; st.on=true;
+  sel={lane,step}; commit(); renderInspector(); toast("SUB: "+(SUB_LABEL[st.sub]||"OFF"));
+});
+
+/* mode buttons */
+const mScale=document.getElementById("mScale"), mLast=document.getElementById("mLast");
+const modeHint=document.getElementById("modeHint");
+function setMode(m){
+  state.mode=m;
+  mScale.classList.toggle("active",m==="scale");
+  mLast.classList.toggle("active",m==="last");
+  modeHint.textContent = (m==="last") ? "クリックで小節長(Last Step)を設定" : "";
+  save();
+}
+mScale.onclick=()=>{ setMode("scale"); toast("SCALE（打ち込み）モード"); };
+mLast.onclick=()=>{ setMode("last"); toast("LAST STEP モード"); };
+
+/* tempo / swing */
+const bpmIn=document.getElementById("bpm"), swingIn=document.getElementById("swing");
+bpmIn.value=state.bpm; swingIn.value=state.swing;
+bpmIn.addEventListener("input",()=>{ state.bpm=Math.max(40,Math.min(300,parseInt(bpmIn.value||"120",10)||120)); document.getElementById("dBpm").textContent=state.bpm; save(); });
+swingIn.addEventListener("input",()=>{ state.swing=Math.max(0,Math.min(75,parseInt(swingIn.value||"0",10)||0)); save(); });
+
+/* export / import / demo / clear */
+document.getElementById("btnExport").onclick=()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`T8_${state.pattern}.json`; a.click(); URL.revokeObjectURL(a.href); toast("Exported JSON");
+};
+document.getElementById("btnImport").onclick=()=>document.getElementById("fileIn").click();
+document.getElementById("fileIn").addEventListener("change",(e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const parsed=JSON.parse(r.result);
+      if(!parsed || typeof parsed!=="object" || Array.isArray(parsed) || !parsed.tracks){
+        toast("読み込み失敗: 対応していない形式のファイルです"); return;
+      }
+      state=migrate(parsed); sel=null; syncInputs(); commit(); renderInspector(); toast("Imported");
+    }catch(err){ toast("読み込み失敗: "+err.message); }
+  };
+  r.readAsText(f); e.target.value="";
+});
+document.getElementById("btnDemo").onclick=()=>{ if(confirm("Acid House デモを読み込みます（現在の内容は上書き）。よろしいですか？")){ state=demoState(); sel=null; syncInputs(); commit(); renderInspector(); toast("Acid House デモ"); } };
+document.getElementById("btnClear").onclick=()=>{ if(confirm("全ステップを消去します。よろしいですか？")){ PARTS.forEach(p=>state.tracks[p.id]=Array.from({length:STEPS},()=>mkStep(false))); state.accent=Array.from({length:STEPS},()=>false); state.bass=Array.from({length:STEPS},()=>mkBass(false)); state.lastStep={rhythm:16,bass:16}; sel=null; commit(); renderInspector(); toast("Cleared"); } };
+
+function syncInputs(){ bpmIn.value=state.bpm; swingIn.value=state.swing; setMode(state.mode); }
+
+/* toast */
+let toastTimer=null;
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),1400); }
+
+/* ============================================================
+   Audio engine (Web Audio) — 808/909-ish drums + 303-ish bass
+   ============================================================ */
+let actx=null, master=null, noiseBuf=null;
+let bassOsc=null, bassFilter=null, bassAmp=null, lastBassFreq=null;
+function ensureAudio(){
+  if(actx) return;
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value=0.9; master.connect(actx.destination);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+}
+function noiseSource(){ const s=actx.createBufferSource(); s.buffer=noiseBuf; s.loop=true; return s; }
+function env(g, t, peak, dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+dec); }
+
+function playDrum(id, t, vel, accent){
+  const a=(Math.max(1,Math.min(127,vel))/127)*(accent?1.0:0.82);
+  if(id==="BD"){
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(accent?160:130,t); o.frequency.exponentialRampToValueAtTime(46,t+0.07);
+    env(g,t,a,0.5); o.connect(g).connect(master); o.start(t); o.stop(t+0.55);
+  } else if(id==="SD"){
+    [196,290].forEach(f=>{ const o=actx.createOscillator(),g=actx.createGain(); o.type="triangle"; o.frequency.value=f; env(g,t,a*0.5,0.12); o.connect(g).connect(master); o.start(t); o.stop(t+0.14); });
+    const n=noiseSource(),hp=actx.createBiquadFilter(),g=actx.createGain(); hp.type="highpass"; hp.frequency.value=1400; env(g,t,a*0.9,accent?0.22:0.16); n.connect(hp).connect(g).connect(master); n.start(t); n.stop(t+0.25);
+  } else if(id==="CP"){
+    // hand clap: 3 quick noise bursts + a short reverberant tail
+    [0,0.009,0.018].forEach(dt=>{ const n=noiseSource(),bp=actx.createBiquadFilter(),g=actx.createGain(); bp.type="bandpass"; bp.frequency.value=1100; bp.Q.value=0.8; env(g,t+dt,a*0.6,0.02); n.connect(bp).connect(g).connect(master); n.start(t+dt); n.stop(t+dt+0.06); });
+    const n2=noiseSource(),bp2=actx.createBiquadFilter(),g2=actx.createGain(); bp2.type="bandpass"; bp2.frequency.value=1200; bp2.Q.value=0.6; env(g2,t+0.026,a*0.5,0.18); n2.connect(bp2).connect(g2).connect(master); n2.start(t+0.026); n2.stop(t+0.28);
+  } else if(id==="LT"){
+    const o=actx.createOscillator(),g=actx.createGain(); o.type="sine"; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(80,t+0.12); env(g,t,a,0.4); o.connect(g).connect(master); o.start(t); o.stop(t+0.45);
+  } else if(id==="CH"){
+    const n=noiseSource(),hp=actx.createBiquadFilter(),g=actx.createGain(); hp.type="highpass"; hp.frequency.value=7000; env(g,t,a*0.7,0.045); n.connect(hp).connect(g).connect(master); n.start(t); n.stop(t+0.07);
+  } else if(id==="OH"){
+    const n=noiseSource(),hp=actx.createBiquadFilter(),g=actx.createGain(); hp.type="highpass"; hp.frequency.value=6000; env(g,t,a*0.6,accent?0.4:0.28); n.connect(hp).connect(g).connect(master); n.start(t); n.stop(t+0.45);
+  }
+}
+function startBassVoice(){
+  bassOsc=actx.createOscillator(); bassOsc.type="sawtooth";
+  bassFilter=actx.createBiquadFilter(); bassFilter.type="lowpass"; bassFilter.frequency.value=400; bassFilter.Q.value=8;
+  bassAmp=actx.createGain(); bassAmp.gain.value=0.0001;
+  bassOsc.connect(bassFilter).connect(bassAmp).connect(master);
+  bassOsc.start(); lastBassFreq=null;
+}
+function stopBassVoice(){ if(bassOsc){ try{ bassAmp.gain.cancelScheduledValues(actx.currentTime); bassAmp.gain.setTargetAtTime(0.0001,actx.currentTime,0.03); bassOsc.stop(actx.currentTime+0.2); }catch(e){} bassOsc=null; } }
+function playBass(st, t, glide, dur){
+  const vel=Math.max(1,Math.min(127,st.velocity));
+  const f=noteToFreq(st.note), a=(vel/127)*(st.accent?1.0:0.7);
+  bassAmp.gain.cancelScheduledValues(t);
+  bassAmp.gain.setValueAtTime(Math.max(bassAmp.gain.value,0.0001),t);
+  if(glide && lastBassFreq!=null){
+    bassOsc.frequency.setTargetAtTime(f,t,0.045);    // portamento
+    bassAmp.gain.setTargetAtTime(a,t,0.02);           // legato: keep amp sustaining through the glide
+  } else {
+    bassOsc.frequency.setValueAtTime(f,t);
+    bassAmp.gain.setTargetAtTime(a,t,0.006);          // re-attack
+  }
+  bassAmp.gain.setTargetAtTime(0.0001,t+dur*0.85,0.06);
+  const peak=st.accent?4200:2200, base=st.accent?900:520;
+  bassFilter.Q.setValueAtTime(st.accent?16:9,t);
+  bassFilter.frequency.cancelScheduledValues(t);
+  bassFilter.frequency.setValueAtTime(peak,t);
+  bassFilter.frequency.setTargetAtTime(base,t,st.accent?0.10:0.05);
+  lastBassFreq=f;
+}
+
+/* ---------- transport / scheduler ---------- */
+let playing=false, tick=0, nextT=0, schedTimer=null;
+const drawQ=[];
+function stepDur(){ return (60/state.bpm)/4; }
+function scheduleHits(id, t, st, accent, win){
+  if(!st.on) return;
+  if(Math.random()*100 >= st.probability) return;
+  if(st.sub==="FLAM"){ playDrum(id,t,st.velocity*0.7,accent); playDrum(id,t+Math.min(0.028,win*0.45),st.velocity,accent); return; }
+  const counts={OFF:1,"1_2":2,"1_3":3,"1_4":4};
+  const n=counts[st.sub]||1;
+  for(let k=0;k<n;k++) playDrum(id,t+k*(win/n),st.velocity,accent);
+}
+function scheduleTick(t, win){
+  const rIdx = tick % state.lastStep.rhythm;
+  const bIdx = tick % state.lastStep.bass;
+  const accent = !!state.accent[rIdx];
+  PARTS.forEach(p=> scheduleHits(p.id, t, state.tracks[p.id][rIdx], accent, win));
+  const bs=state.bass[bIdx];
+  if(bs.on && Math.random()*100 < bs.probability){
+    const prev = state.bass[(bIdx-1+state.lastStep.bass)%state.lastStep.bass];
+    const glide = prev && prev.on && prev.slide;
+    playBass(bs, t, glide, stepDur());
+  }
+  drawQ.push({rIdx,bIdx,t});
+  if(drawQ.length>64) drawQ.splice(0, drawQ.length-64);   // bound growth (e.g. backgrounded tab)
+}
+function scheduler(){
+  const d=stepDur();
+  while(nextT < actx.currentTime + 0.12){
+    const rIdx = tick % state.lastStep.rhythm;
+    const swung = state.swing>0 && (rIdx%2)===1;          // swing the off-beat of the musical grid
+    const off = swung ? d*(state.swing/100) : 0;
+    scheduleTick(nextT+off, d-off);                        // sub-steps fit within the (possibly shortened) window
+    nextT += d; tick++;
+  }
+  schedTimer=setTimeout(scheduler,25);
+}
+function startPlay(){
+  ensureAudio(); if(actx.state==="suspended") actx.resume();
+  playing=true; tick=0; nextT=actx.currentTime+0.06; drawQ.length=0;
+  startBassVoice(); scheduler();
+  document.getElementById("btnPlay").textContent="■ STOP";
+  document.getElementById("btnPlay").classList.add("on");
+  requestAnimationFrame(drawLoop);
+}
+function stopPlay(){
+  playing=false; clearTimeout(schedTimer); stopBassVoice(); drawQ.length=0;
+  document.getElementById("btnPlay").textContent="▶ PLAY";
+  document.getElementById("btnPlay").classList.remove("on");
+  document.querySelectorAll(".cell.playing").forEach(c=>c.classList.remove("playing"));
+}
+document.getElementById("btnPlay").onclick=()=>{ playing?stopPlay():startPlay(); };
+window.addEventListener("keydown",(e)=>{
+  if(e.code!=="Space") return;
+  const tag=e.target.tagName;
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||tag==="BUTTON"||(e.target.closest&&e.target.closest(".cell"))) return;
+  e.preventDefault(); playing?stopPlay():startPlay();
+});
+// re-arm playhead cleanly when returning to a backgrounded tab
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) drawQ.length=0; });
+
+function drawLoop(){
+  if(!playing) return;
+  let last=null;
+  while(drawQ.length && drawQ[0].t <= actx.currentTime){ last=drawQ.shift(); }
+  if(last){
+    document.querySelectorAll(".cell.playing").forEach(c=>c.classList.remove("playing"));
+    document.querySelectorAll('.lane:not(.acclane) .cell[data-step="'+last.rIdx+'"]').forEach(c=>{ if(c.dataset.lane!=="BASS") c.classList.add("playing"); });
+    document.querySelectorAll('.acclane .cell[data-step="'+last.rIdx+'"]').forEach(c=>c.classList.add("playing"));
+    document.querySelectorAll('.cell[data-lane="BASS"][data-step="'+last.bIdx+'"]').forEach(c=>c.classList.add("playing"));
+  }
+  requestAnimationFrame(drawLoop);
+}
+
+/* ============================================================
+   Boot
+   ============================================================ */
+syncInputs();
+renderGrid();
+renderInspector();
+document.getElementById("dPattern").textContent=state.pattern;
+document.getElementById("dBpm").textContent=state.bpm;
+</script>
+</body>
+</html>
